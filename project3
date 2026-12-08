@@ -83,6 +83,17 @@ def insert_pair(file_name, key, value):
         write_leaf(index_file, root_id, keys, values)
 
 
+def search_pair(file_name, key):
+    with open(file_name, "rb") as index_file:
+        root_id, _ = read_header(index_file)
+        if root_id:
+            keys, values = read_leaf(index_file, root_id)
+            slot = bisect_left(keys, key)
+            if slot < len(keys) and keys[slot] == key:
+                return values[slot]
+    raise ValueError(f"key {key} not found")
+
+
 def read_number(arg):
     if not arg.isascii() or not arg.isdecimal():
         raise ValueError(f"{arg} is not an unsigned 64 bit integer")
@@ -94,17 +105,21 @@ def read_number(arg):
 
 def main():
     args = sys.argv[1:]
-    if not args or (args[0], len(args)) not in {("create", 2), ("insert", 4)}:
+    if not args or (args[0], len(args)) not in {("create", 2), ("insert", 4), ("search", 3)}:
         print("Usage: project3 create INDEX_FILE", file=sys.stderr)
         print("       project3 insert INDEX_FILE KEY VALUE", file=sys.stderr)
+        print("       project3 search INDEX_FILE KEY", file=sys.stderr)
         return 1
 
     file_name = args[1]
     try:
         if args[0] == "create":
             create_index(file_name)
-        else:
+        elif args[0] == "insert":
             insert_pair(file_name, read_number(args[2]), read_number(args[3]))
+        else:
+            key = read_number(args[2])
+            print(f"{key},{search_pair(file_name, key)}")
     except FileExistsError:
         print(f"Error: {file_name} already exists", file=sys.stderr)
         return 1

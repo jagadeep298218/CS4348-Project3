@@ -27,3 +27,7 @@ I counted the fields wrong at first so the node would not pack. I fixed the coun
 12-08-2026 2:32 PM -06:00 — Session 3 start
 
 Insert works for one node now. I will add search and try it after closing and reopening the index. I want to check that it prints the right key and value and gives an error if the key is missing.
+
+12-08-2026 5:34 PM -06:00 — Session 3 end
+
+Search works for one node. I ran it after the insert command had closed the file and got the right values back. I checked a missing key and an empty file made by create. Both gave an error and search left the index bytes alone. Next I want to split the root when it fills up.
