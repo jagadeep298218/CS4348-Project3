@@ -19,3 +19,7 @@ Getting the first two commits onto GitHub took longer than writing create. The p
 12-08-2026 10:49 AM -06:00 — Session 2 start
 
 Create works so I will write one node to block one and read it back. Then I will insert a few keys out of order and check that they come back sorted with the right values. Splits can wait.
+
+12-08-2026 2:11 PM -06:00 — Session 2 end
+
+I counted the fields wrong at first so the node would not pack. I fixed the count and checked the file after inserting 19 keys out of order. They were sorted and the values still matched. A full node gives an error for now. Next I want to add search.

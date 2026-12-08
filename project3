@@ -1,8 +1,14 @@
 #!/usr/bin/env python3
+import struct
 import sys
+from bisect import bisect_left
 
 BLOCK_SIZE = 512
 MAGIC = b"4348PRJ3"
+MAX_KEYS = 19
+MAX_NUMBER = (1 << 64) - 1
+HEADER = struct.Struct(">8sQQ")
+NODE = struct.Struct(">61Q24x")
 
 
 def create_index(file_name):
@@ -10,26 +16,99 @@ def create_index(file_name):
     next_block = 1
 
     # block zero is just the header so the first node goes in block one
-    header = MAGIC + root_id.to_bytes(8, "big") + next_block.to_bytes(8, "big")
+    header = HEADER.pack(MAGIC, root_id, next_block)
 
     # xb fails if the name is already taken
     with open(file_name, "xb") as index_file:
         index_file.write(header.ljust(BLOCK_SIZE, b"\0"))
 
 
+def read_header(index_file):
+    header = index_file.read(BLOCK_SIZE)
+    if len(header) != BLOCK_SIZE:
+        raise ValueError("invalid index header")
+
+    magic, root_id, next_block = HEADER.unpack_from(header)
+    file_size = index_file.seek(0, 2)
+    if (magic != MAGIC or not 0 <= root_id < next_block
+            or file_size != next_block * BLOCK_SIZE):
+        raise ValueError("invalid index header")
+    return root_id, next_block
+
+
+def read_leaf(index_file, block_id):
+    index_file.seek(block_id * BLOCK_SIZE)
+    block = index_file.read(BLOCK_SIZE)
+    if len(block) != BLOCK_SIZE:
+        raise ValueError("incomplete node block")
+
+    stored_id, parent_id, count, *slots = NODE.unpack(block)
+    if stored_id != block_id or count > MAX_KEYS:
+        raise ValueError("invalid node block")
+    if parent_id or any(slots[2 * MAX_KEYS:]):
+        raise ValueError("only a single leaf is supported so far")
+    keys = slots[:count]
+    if any(left >= right for left, right in zip(keys, keys[1:])):
+        raise ValueError("invalid key order")
+    return keys, slots[MAX_KEYS:MAX_KEYS + count]
+
+
+def write_leaf(index_file, block_id, keys, values):
+    # pad the keys and values on their own so the values always start in the same spot
+    padding = [0] * (MAX_KEYS - len(keys))
+    block = NODE.pack(block_id, 0, len(keys), *keys, *padding,
+                      *values, *padding, *([0] * 20))
+    index_file.seek(block_id * BLOCK_SIZE)
+    index_file.write(block)
+
+
+def insert_pair(file_name, key, value):
+    with open(file_name, "r+b") as index_file:
+        root_id, next_block = read_header(index_file)
+        if root_id == 0:
+            write_leaf(index_file, next_block, [key], [value])
+            index_file.seek(0)
+            index_file.write(HEADER.pack(MAGIC, next_block, next_block + 1))
+            return
+
+        keys, values = read_leaf(index_file, root_id)
+        slot = bisect_left(keys, key)
+        if slot < len(keys) and keys[slot] == key:
+            raise ValueError(f"key {key} already exists")
+        if len(keys) == MAX_KEYS:
+            raise ValueError("root node is full")
+
+        keys.insert(slot, key)
+        values.insert(slot, value)
+        write_leaf(index_file, root_id, keys, values)
+
+
+def read_number(arg):
+    if not arg.isascii() or not arg.isdecimal():
+        raise ValueError(f"{arg} is not an unsigned 64 bit integer")
+    number = int(arg)
+    if number > MAX_NUMBER:
+        raise ValueError(f"{arg} is not an unsigned 64 bit integer")
+    return number
+
+
 def main():
     args = sys.argv[1:]
-    if len(args) != 2 or args[0] != "create":
+    if not args or (args[0], len(args)) not in {("create", 2), ("insert", 4)}:
         print("Usage: project3 create INDEX_FILE", file=sys.stderr)
+        print("       project3 insert INDEX_FILE KEY VALUE", file=sys.stderr)
         return 1
 
     file_name = args[1]
     try:
-        create_index(file_name)
+        if args[0] == "create":
+            create_index(file_name)
+        else:
+            insert_pair(file_name, read_number(args[2]), read_number(args[3]))
     except FileExistsError:
         print(f"Error: {file_name} already exists", file=sys.stderr)
         return 1
-    except OSError as error:
+    except (OSError, ValueError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
 
