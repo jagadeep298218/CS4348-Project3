@@ -23,3 +23,7 @@ Create works so I will write one node to block one and read it back. Then I will
 12-08-2026 2:11 PM -06:00 — Session 2 end
 
 I counted the fields wrong at first so the node would not pack. I fixed the count and checked the file after inserting 19 keys out of order. They were sorted and the values still matched. A full node gives an error for now. Next I want to add search.
+
+12-08-2026 2:32 PM -06:00 — Session 3 start
+
+Insert works for one node now. I will add search and try it after closing and reopening the index. I want to check that it prints the right key and value and gives an error if the key is missing.
