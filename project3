@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+import sys
+
+BLOCK_SIZE = 512
+MAGIC = b"4348PRJ3"
+
+
+def create_index(file_name):
+    root_id = 0
+    next_block = 1
+
+    # block zero is just the header so the first node goes in block one
+    header = MAGIC + root_id.to_bytes(8, "big") + next_block.to_bytes(8, "big")
+
+    # xb fails if the name is already taken
+    with open(file_name, "xb") as index_file:
+        index_file.write(header.ljust(BLOCK_SIZE, b"\0"))
+
+
+def main():
+    args = sys.argv[1:]
+    if len(args) != 2 or args[0] != "create":
+        print("Usage: project3 create INDEX_FILE", file=sys.stderr)
+        return 1
+
+    file_name = args[1]
+    try:
+        create_index(file_name)
+    except FileExistsError:
+        print(f"Error: {file_name} already exists", file=sys.stderr)
+        return 1
+    except OSError as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 1
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -9,3 +9,9 @@ I still need to work out how to split a full node with only three nodes in memor
 I am starting with create. It should write one block with 4348PRJ3 at the front. The root id is zero since there are no nodes yet. The next block id is one since block zero is already taken by the header.
 
 I will check that the file is 512 bytes and that the next block id reads back as one in big endian. Then I will run create again on the same file. It should give an error and leave the file alone.
+
+12-08-2026 10:02 AM -06:00 — Session 1 end
+
+Create works now. I checked that the file is 512 bytes and read back the magic bytes and both ids. I tried create on a file that already had some text in it. It gave an error and the text was still there. I also checked what happens with missing arguments and a missing folder.
+
+Getting the first two commits onto GitHub took longer than writing create. The push went through after signing in with the GitHub CLI. Next session I want to write one node and read it back from block one before I try inserting into it.
