@@ -15,3 +15,7 @@ I will check that the file is 512 bytes and that the next block id reads back as
 Create works now. I checked that the file is 512 bytes and read back the magic bytes and both ids. I tried create on a file that already had some text in it. It gave an error and the text was still there. I also checked what happens with missing arguments and a missing folder.
 
 Getting the first two commits onto GitHub took longer than writing create. The push went through after signing in with the GitHub CLI. Next session I want to write one node and read it back from block one before I try inserting into it.
+
+12-08-2026 10:49 AM -06:00 — Session 2 start
+
+Create works so I will write one node to block one and read it back. Then I will insert a few keys out of order and check that they come back sorted with the right values. Splits can wait.
