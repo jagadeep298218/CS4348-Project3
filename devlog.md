@@ -31,3 +31,7 @@ Insert works for one node now. I will add search and try it after closing and re
 12-08-2026 5:34 PM -06:00 — Session 3 end
 
 Search works for one node. I ran it after the insert command had closed the file and got the right values back. I checked a missing key and an empty file made by create. Both gave an error and search left the index bytes alone. Next I want to split the root when it fills up.
+
+12-08-2026 8:53 PM -06:00 — Session 4 start
+
+Search works for one node now. I will split the root when it fills up and then handle full child nodes too. I want to check that search still finds the keys after a split and that the parent ids are right. I need to keep it to three nodes in memory.
