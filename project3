@@ -5,7 +5,8 @@ from bisect import bisect_left
 
 BLOCK_SIZE = 512
 MAGIC = b"4348PRJ3"
-MAX_KEYS = 19
+DEGREE = 10
+MAX_KEYS = 2 * DEGREE - 1
 MAX_NUMBER = (1 << 64) - 1
 HEADER = struct.Struct(">8sQQ")
 NODE = struct.Struct(">61Q24x")
@@ -36,61 +37,130 @@ def read_header(index_file):
     return root_id, next_block
 
 
-def read_leaf(index_file, block_id):
+def read_node(index_file, block_id, parent_id):
     index_file.seek(block_id * BLOCK_SIZE)
     block = index_file.read(BLOCK_SIZE)
     if len(block) != BLOCK_SIZE:
         raise ValueError("incomplete node block")
 
-    stored_id, parent_id, count, *slots = NODE.unpack(block)
-    if stored_id != block_id or count > MAX_KEYS:
+    stored_id, stored_parent, count, *slots = NODE.unpack(block)
+    if stored_id != block_id or stored_parent != parent_id or not 1 <= count <= MAX_KEYS:
         raise ValueError("invalid node block")
-    if parent_id or any(slots[2 * MAX_KEYS:]):
-        raise ValueError("only a single leaf is supported so far")
+
     keys = slots[:count]
+    values = slots[MAX_KEYS:MAX_KEYS + count]
+    children = slots[2 * MAX_KEYS:]
     if any(left >= right for left, right in zip(keys, keys[1:])):
         raise ValueError("invalid key order")
-    return keys, slots[MAX_KEYS:MAX_KEYS + count]
+    if any(children):
+        if not all(children[:count + 1]) or any(children[count + 1:]):
+            raise ValueError("invalid child pointers")
+        children = children[:count + 1]
+    else:
+        children = []
+    return keys, values, children
 
 
-def write_leaf(index_file, block_id, keys, values):
-    # pad the keys and values on their own so the values always start in the same spot
+def write_node(index_file, block_id, parent_id, node):
+    keys, values, children = node
     padding = [0] * (MAX_KEYS - len(keys))
-    block = NODE.pack(block_id, 0, len(keys), *keys, *padding,
-                      *values, *padding, *([0] * 20))
+    block = NODE.pack(block_id, parent_id, len(keys), *keys, *padding,
+                      *values, *padding, *children, *([0] * (MAX_KEYS + 1 - len(children))))
     index_file.seek(block_id * BLOCK_SIZE)
     index_file.write(block)
+
+
+def split_child(index_file, parent_id, parent, slot, child, right_id):
+    keys, values, children = child
+    parent_keys, parent_values, parent_children = parent
+    middle = DEGREE - 1
+    left_id = parent_children[slot]
+    parent_keys.insert(slot, keys[middle])
+    parent_values.insert(slot, values[middle])
+    parent_children.insert(slot + 1, right_id)
+
+    right = (keys[DEGREE:], values[DEGREE:], children[DEGREE:])
+    del keys[middle:]
+    del values[middle:]
+    del children[DEGREE:]
+    write_node(index_file, left_id, parent_id, child)
+    write_node(index_file, right_id, parent_id, right)
+
+    # update the parent field on disk so another node does not get loaded here
+    for moved_id in right[2]:
+        index_file.seek(moved_id * BLOCK_SIZE + 8)
+        index_file.write(right_id.to_bytes(8, "big"))
+
+
+def find_value(index_file, block_id, key):
+    parent_id = 0
+    while block_id:
+        keys, values, children = read_node(index_file, block_id, parent_id)
+        slot = bisect_left(keys, key)
+        if slot < len(keys) and keys[slot] == key:
+            return values[slot]
+        if not children:
+            break
+        parent_id, block_id = block_id, children[slot]
+        del keys, values, children
+    return None
 
 
 def insert_pair(file_name, key, value):
     with open(file_name, "r+b") as index_file:
         root_id, next_block = read_header(index_file)
         if root_id == 0:
-            write_leaf(index_file, next_block, [key], [value])
+            write_node(index_file, next_block, 0, ([key], [value], []))
             index_file.seek(0)
             index_file.write(HEADER.pack(MAGIC, next_block, next_block + 1))
             return
 
-        keys, values = read_leaf(index_file, root_id)
-        slot = bisect_left(keys, key)
-        if slot < len(keys) and keys[slot] == key:
+        if find_value(index_file, root_id, key) is not None:
             raise ValueError(f"key {key} already exists")
-        if len(keys) == MAX_KEYS:
-            raise ValueError("root node is full")
 
-        keys.insert(slot, key)
-        values.insert(slot, value)
-        write_leaf(index_file, root_id, keys, values)
+        block_id, parent_id = root_id, 0
+        node = read_node(index_file, block_id, parent_id)
+        if len(node[0]) == MAX_KEYS:
+            parent = ([], [], [root_id])
+            root_id = next_block
+            split_child(index_file, root_id, parent, 0, node, next_block + 1)
+            next_block += 2
+            node = parent
+            del parent
+            block_id = root_id
+            write_node(index_file, block_id, parent_id, node)
+
+        # split before going down so the current parent always has space
+        while node[2]:
+            slot = bisect_left(node[0], key)
+            child_id = node[2][slot]
+            child = read_node(index_file, child_id, block_id)
+            if len(child[0]) == MAX_KEYS:
+                split_child(index_file, block_id, node, slot, child, next_block)
+                next_block += 1
+                write_node(index_file, block_id, parent_id, node)
+                if key > node[0][slot]:
+                    child_id = node[2][slot + 1]
+                    del child
+                    child = read_node(index_file, child_id, block_id)
+            parent_id, block_id = block_id, child_id
+            node = child
+            del child
+
+        slot = bisect_left(node[0], key)
+        node[0].insert(slot, key)
+        node[1].insert(slot, value)
+        write_node(index_file, block_id, parent_id, node)
+        index_file.seek(0)
+        index_file.write(HEADER.pack(MAGIC, root_id, next_block))
 
 
 def search_pair(file_name, key):
     with open(file_name, "rb") as index_file:
         root_id, _ = read_header(index_file)
-        if root_id:
-            keys, values = read_leaf(index_file, root_id)
-            slot = bisect_left(keys, key)
-            if slot < len(keys) and keys[slot] == key:
-                return values[slot]
+        value = find_value(index_file, root_id, key)
+        if value is not None:
+            return value
     raise ValueError(f"key {key} not found")
 
 

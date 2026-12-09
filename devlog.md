@@ -35,3 +35,7 @@ Search works for one node. I ran it after the insert command had closed the file
 12-08-2026 8:53 PM -06:00 — Session 4 start
 
 Search works for one node now. I will split the root when it fills up and then handle full child nodes too. I want to check that search still finds the keys after a split and that the parent ids are right. I need to keep it to three nodes in memory.
+
+12-08-2026 10:21 PM -06:00 — Session 4 end
+
+Root and child splits work now. I tried 1500 keys in each of three different orders. Search found them all and the parent ids matched. I updated the parent ids for moved children right in the file so I did not have to load a fourth node. Next I want to add csv load.
