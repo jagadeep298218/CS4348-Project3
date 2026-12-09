@@ -39,3 +39,9 @@ Search works for one node now. I will split the root when it fills up and then h
 12-08-2026 10:21 PM -06:00 — Session 4 end
 
 Root and child splits work now. I tried 1500 keys in each of three different orders. Search found them all and the parent ids matched. I updated the parent ids for moved children right in the file so I did not have to load a fourth node. Next I want to add csv load.
+
+12-08-2026 11:18 PM -06:00 — Session 5 start
+
+Insert can split nodes now so I can use the same code for csv load. I will read one row at a time and check that each row has a key and a value before passing it to insert.
+
+I want to load enough pairs to split a node and then use search to check a few values. I will also try a row with a bad number and see if the error tells me which line went wrong.
