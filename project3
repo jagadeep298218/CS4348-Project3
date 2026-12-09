@@ -173,12 +173,30 @@ def read_number(arg):
     return number
 
 
+def load_pairs(file_name, csv_name):
+    with open(file_name, "r+b") as index_file:
+        read_header(index_file)
+
+    with open(csv_name, encoding="utf-8") as rows:
+        for line_number, row in enumerate(rows, 1):
+            try:
+                fields = row.strip().split(",")
+                if len(fields) != 2:
+                    raise ValueError("expected a key and a value")
+                key, value = (read_number(field.strip()) for field in fields)
+                insert_pair(file_name, key, value)
+            except ValueError as error:
+                raise ValueError(f"{csv_name} line {line_number}: {error}") from error
+
+
 def main():
     args = sys.argv[1:]
-    if not args or (args[0], len(args)) not in {("create", 2), ("insert", 4), ("search", 3)}:
+    arg_counts = {"create": 2, "insert": 4, "search": 3, "load": 3}
+    if not args or arg_counts.get(args[0]) != len(args):
         print("Usage: project3 create INDEX_FILE", file=sys.stderr)
         print("       project3 insert INDEX_FILE KEY VALUE", file=sys.stderr)
         print("       project3 search INDEX_FILE KEY", file=sys.stderr)
+        print("       project3 load INDEX_FILE CSV_FILE", file=sys.stderr)
         return 1
 
     file_name = args[1]
@@ -187,9 +205,11 @@ def main():
             create_index(file_name)
         elif args[0] == "insert":
             insert_pair(file_name, read_number(args[2]), read_number(args[3]))
-        else:
+        elif args[0] == "search":
             key = read_number(args[2])
             print(f"{key},{search_pair(file_name, key)}")
+        else:
+            load_pairs(file_name, args[2])
     except FileExistsError:
         print(f"Error: {file_name} already exists", file=sys.stderr)
         return 1

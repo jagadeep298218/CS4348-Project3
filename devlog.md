@@ -45,3 +45,9 @@ Root and child splits work now. I tried 1500 keys in each of three different ord
 Insert can split nodes now so I can use the same code for csv load. I will read one row at a time and check that each row has a key and a value before passing it to insert.
 
 I want to load enough pairs to split a node and then use search to check a few values. I will also try a row with a bad number and see if the error tells me which line went wrong.
+
+12-09-2026 1:51 AM -06:00 — Session 5 end
+
+Csv load works now. I loaded 500 shuffled pairs and checked that the root had split. Search found the values I tried.
+
+I put a bad number on line two and the error showed the line. The first row was still in the index and the row after the error did not get loaded. Next I want to walk the tree in order for print and extract.
