@@ -81,3 +81,9 @@ I cut one byte off a copy of the index and the commands gave errors. Bad numbers
 The commands passed the full run last session. I will write the readme with examples for each command and explain what files are in the repo. Then I will try the examples on a fresh index to make sure they work as written.
 
 I will also check that the working tree is clean and make the submission zip with the Git history included. I want to open the zip and check that the program and devlog are both there.
+
+12-11-2026 5:37 PM -06:00 — Session 8 end
+
+I finished the readme and ran all six examples in a fresh folder. Search printed the pair I expected and the print and extract outputs matched.
+
+I unpacked a test zip and checked that it had the Git history and that the program could still run as an executable. I will make the final zip after committing this entry so it has the whole devlog.
