@@ -75,3 +75,9 @@ I will also try a damaged index and a few bad inputs. For the commands that writ
 I ran all six commands together. I extracted 2401 pairs and loaded them into a fresh index. Print gave me the same sorted list from both indexes.
 
 I cut one byte off a copy of the index and the commands gave errors. Bad numbers and a duplicate key were rejected too. Create and extract left the files that were already there alone. I did not need to change the code. Next I want to finish the readme and check the submission zip.
+
+12-11-2026 4:35 PM -06:00 — Session 8 start
+
+The commands passed the full run last session. I will write the readme with examples for each command and explain what files are in the repo. Then I will try the examples on a fresh index to make sure they work as written.
+
+I will also check that the working tree is clean and make the submission zip with the Git history included. I want to open the zip and check that the program and devlog are both there.
