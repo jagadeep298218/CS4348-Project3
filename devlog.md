@@ -63,3 +63,9 @@ I will load some pairs out of order and compare what print shows with what extra
 Print and extract use the same walk now. I loaded 1501 shuffled pairs and both outputs matched the sorted list. The walk keeps track of where to go back using block ids so it only needs one node at a time.
 
 I tried extracting over a file with text in it and the text stayed there. An empty index gave empty output too. Next I want to run through all the commands together and check more bad inputs.
+
+12-11-2026 12:01 AM -06:00 — Session 7 start
+
+All six commands are in place now. I want to run them together on a fresh index. I will load enough rows to split the tree. Then I will search for a few keys and check that print and extract give me the same pairs in order.
+
+I will also try a damaged index and a few bad inputs. For the commands that write files I want to check that an error leaves existing files alone where it should.
