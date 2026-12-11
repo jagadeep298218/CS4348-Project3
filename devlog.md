@@ -69,3 +69,9 @@ I tried extracting over a file with text in it and the text stayed there. An emp
 All six commands are in place now. I want to run them together on a fresh index. I will load enough rows to split the tree. Then I will search for a few keys and check that print and extract give me the same pairs in order.
 
 I will also try a damaged index and a few bad inputs. For the commands that write files I want to check that an error leaves existing files alone where it should.
+
+12-11-2026 2:46 AM -06:00 — Session 7 end
+
+I ran all six commands together. I extracted 2401 pairs and loaded them into a fresh index. Print gave me the same sorted list from both indexes.
+
+I cut one byte off a copy of the index and the commands gave errors. Bad numbers and a duplicate key were rejected too. Create and extract left the files that were already there alone. I did not need to change the code. Next I want to finish the readme and check the submission zip.
