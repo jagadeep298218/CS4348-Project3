@@ -57,3 +57,9 @@ I put a bad number on line two and the error showed the line. The first row was 
 Csv load works now. I want to walk the tree in key order and use the same walk for print and extract. I need to check that the keys moved up during splits show up too.
 
 I will load some pairs out of order and compare what print shows with what extract saves. I will also try extracting to a file that already exists and make sure it stays the same.
+
+12-10-2026 10:19 PM -06:00 — Session 6 end
+
+Print and extract use the same walk now. I loaded 1501 shuffled pairs and both outputs matched the sorted list. The walk keeps track of where to go back using block ids so it only needs one node at a time.
+
+I tried extracting over a file with text in it and the text stayed there. An empty index gave empty output too. Next I want to run through all the commands together and check more bad inputs.

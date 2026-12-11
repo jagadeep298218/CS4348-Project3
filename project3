@@ -189,14 +189,56 @@ def load_pairs(file_name, csv_name):
                 raise ValueError(f"{csv_name} line {line_number}: {error}") from error
 
 
+def pairs_in_order(index_file, root_id):
+    if not root_id:
+        return
+
+    # keep just block ids and slots on the stack so deeper trees fit too
+    trail = [(root_id, 0, 0)]
+    while trail:
+        block_id, parent_id, step = trail.pop()
+        keys, values, children = read_node(index_file, block_id, parent_id)
+        if children and step <= 2 * len(keys):
+            slot = step // 2
+            trail.append((block_id, parent_id, step + 1))
+            if step % 2:
+                yield keys[slot], values[slot]
+            else:
+                trail.append((children[slot], block_id, 0))
+        elif not children:
+            yield from zip(keys, values)
+        del keys, values, children
+
+
+def write_pairs(index_file, root_id, output):
+    for key, value in pairs_in_order(index_file, root_id):
+        output.write(f"{key},{value}\n")
+
+
+def print_index(file_name):
+    with open(file_name, "rb") as index_file:
+        root_id, _ = read_header(index_file)
+        write_pairs(index_file, root_id, sys.stdout)
+
+
+def extract_index(file_name, csv_name):
+    with open(file_name, "rb") as index_file:
+        root_id, _ = read_header(index_file)
+        with open(csv_name, "x", encoding="utf-8", newline="") as output:
+            write_pairs(index_file, root_id, output)
+
+
 def main():
     args = sys.argv[1:]
-    arg_counts = {"create": 2, "insert": 4, "search": 3, "load": 3}
+    arg_counts = {"create": 2, "insert": 4, "search": 3, "load": 3,
+                  "print": 2, "extract": 3}
     if not args or arg_counts.get(args[0]) != len(args):
         print("Usage: project3 create INDEX_FILE", file=sys.stderr)
         print("       project3 insert INDEX_FILE KEY VALUE", file=sys.stderr)
         print("       project3 search INDEX_FILE KEY", file=sys.stderr)
         print("       project3 load INDEX_FILE CSV_FILE", file=sys.stderr)
+        print("       project3 print INDEX_FILE", file=sys.stderr)
+        print("       project3 extract INDEX_FILE CSV_FILE", file=sys.stderr)
         return 1
 
     file_name = args[1]
@@ -208,10 +250,15 @@ def main():
         elif args[0] == "search":
             key = read_number(args[2])
             print(f"{key},{search_pair(file_name, key)}")
-        else:
+        elif args[0] == "load":
             load_pairs(file_name, args[2])
+        elif args[0] == "print":
+            print_index(file_name)
+        else:
+            extract_index(file_name, args[2])
     except FileExistsError:
-        print(f"Error: {file_name} already exists", file=sys.stderr)
+        existing_name = args[2] if args[0] == "extract" else file_name
+        print(f"Error: {existing_name} already exists", file=sys.stderr)
         return 1
     except (OSError, ValueError) as error:
         print(f"Error: {error}", file=sys.stderr)
