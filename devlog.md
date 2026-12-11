@@ -51,3 +51,9 @@ I want to load enough pairs to split a node and then use search to check a few v
 Csv load works now. I loaded 500 shuffled pairs and checked that the root had split. Search found the values I tried.
 
 I put a bad number on line two and the error showed the line. The first row was still in the index and the row after the error did not get loaded. Next I want to walk the tree in order for print and extract.
+
+12-10-2026 6:06 PM -06:00 — Session 6 start
+
+Csv load works now. I want to walk the tree in key order and use the same walk for print and extract. I need to check that the keys moved up during splits show up too.
+
+I will load some pairs out of order and compare what print shows with what extract saves. I will also try extracting to a file that already exists and make sure it stays the same.
